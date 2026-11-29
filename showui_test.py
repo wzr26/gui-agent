@@ -11,6 +11,7 @@ Ví dụ:
 """
 import argparse
 import ast
+import os
 import time
 
 import torch
@@ -107,12 +108,28 @@ def generate(model, processor, messages, max_new_tokens=128) -> str:
     )[0]
 
 
+def next_free_path(path: str) -> str:
+    """result.png -> nếu đã có thì result2.png -> result3.png -> ...
+    Dùng O_EXCL để giữ chỗ tên file, nên chạy nhiều lệnh song song cũng không đè nhau."""
+    stem, ext = os.path.splitext(path)
+    candidate, i = path, 1
+    while True:
+        try:
+            fd = os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.close(fd)
+            return candidate
+        except FileExistsError:
+            i += 1
+            candidate = f"{stem}{i}{ext}"
+
+
 def draw_point(image: Image.Image, point, out_path: str, radius=10):
     img = image.copy()
     x, y = point[0] * img.width, point[1] * img.height
     ImageDraw.Draw(img).ellipse(
         (x - radius, y - radius, x + radius, y + radius), fill="red"
     )
+    out_path = next_free_path(out_path)
     img.save(out_path)
     print(f"Đã lưu ảnh có điểm click: {out_path}")
 
